@@ -63,13 +63,12 @@ function PaletteCard({ card, onQuickAdd }: PaletteCardProps) {
       ref={setNodeRef}
       {...attributes}
       {...listeners}
-      onClick={() => onQuickAdd(card.type)}
       className={`
         pixel-card pixel-card-hover select-none cursor-grab active:cursor-grabbing transition-all duration-150
         p-2 text-left group relative flex flex-col justify-between min-h-[52px]
         ${isDragging ? "opacity-40 scale-95" : "hover:-translate-y-0.5"}
       `}
-      title={`按住拖拽至报纸任意栏目；或点击卡片/加号直接追加【${card.label}】`}
+      title={`按住拖拽至报纸任意栏目；或点击右上角 + 直接追加【${card.label}】`}
     >
       <div className="flex items-center justify-between gap-1">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -84,14 +83,15 @@ function PaletteCard({ card, onQuickAdd }: PaletteCardProps) {
         {/* Quick Add Button */}
         <button
           type="button"
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
             onQuickAdd(card.type);
           }}
-          title="点击直接追加到目标栏目"
-          className="w-4 h-4 pixel-btn flex items-center justify-center shrink-0 cursor-pointer p-0"
+          title={`点击直接追加【${card.label}】到目标栏目`}
+          className="w-5 h-5 pixel-btn flex items-center justify-center shrink-0 cursor-pointer p-0 hover:scale-110 transition-transform"
         >
-          <Plus className="w-2.5 h-2.5 text-[var(--color-gold)]" />
+          <Plus className="w-3 h-3 text-[var(--color-gold)]" />
         </button>
       </div>
 
@@ -153,7 +153,7 @@ export default function BlockPalette({ theme }: BlockPaletteProps) {
           <span>📦</span>
           <span>版式元件库</span>
         </span>
-        <span className="text-[9px] font-normal text-[var(--color-muted)]">可拖拽 · 可点击追加</span>
+        <span className="text-[9px] font-normal text-[var(--color-muted)]">拖拽至画布 · 点 + 追加</span>
       </div>
 
       {/* Target Column Selector for Quick Add */}

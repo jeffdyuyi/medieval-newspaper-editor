@@ -8,10 +8,10 @@
  * 3. 印章内部文字支持原位单击直接打字；
  * 4. 打印与矢量 PDF 导出时 100% 真实还原，完美压印在报纸上。
  */
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import { 
   RotateCw, ZoomIn, ZoomOut, Trash2, 
-  Move, Palette, CircleDot, ShieldCheck
+  Palette, CircleDot
 } from "lucide-react";
 import { useNewspaper } from "../context/NewspaperContext";
 import { FloatingSeal } from "../types";
@@ -29,7 +29,6 @@ export default function FloatingSealsLayer({
     setSelectedBlockId,
     updateFloatingSeal,
     deleteFloatingSeal,
-    theme,
   } = useNewspaper();
 
   const seals = newspaperData.floatingSeals || [];

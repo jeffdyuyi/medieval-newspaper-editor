@@ -1,12 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
-  Scissors, Type as FontIcon, Settings, X, ChevronUp,
-  Save, Undo2, Redo2, Printer, FileText, Image as ImageIcon, Plus, BookOpen,
-  Coins as CoinsIcon, Boxes, SlidersHorizontal
+  Scissors, X, ChevronUp,
+  Save, Undo2, Redo2, Printer, Image as ImageIcon, BookOpen,
+  Boxes, SlidersHorizontal, Stamp, Trash2
 } from "lucide-react";
 import logoUrl from "../assets/logo";
 import { useNewspaper } from "../context/NewspaperContext";
-import { ArticleBlock, HeadlineBlock, ImageBlock, DividerBlock, AdBlock } from "../types";
+import { ArticleBlock, HeadlineBlock, ImageBlock, DividerBlock, AdBlock, BountyBlock } from "../types";
 import { ALL_CLIPART } from "../clipart";
 import BlockPalette from "./BlockPalette";
 
@@ -15,26 +15,42 @@ export default function MobileNav() {
     newspaperData,
     activeTab, setActiveTab,
     selectedBlockId, setSelectedBlockId,
-    selectedColumnId, setSelectedColumnId,
-    selectedRowId,
+    selectedColumnId,
     globalHeadingScale, setGlobalHeadingScale,
     globalBodyScale, setGlobalBodyScale,
-    columnGap, setColumnGap,
-    enableParchmentTexture, setEnableParchmentTexture,
-    enableCoffeeStains, setEnableCoffeeStains,
     paperTone, setPaperTone,
-    setShowPrintHelp,
-    showAboutModal, setShowAboutModal,
-    showSaveManager, setShowSaveManager,
-    setIsExporting,
-    findSelectedBlock, updateBlock, updateHeader,
+    setShowSaveManager,
+    findSelectedBlock, updateBlock,
     addBlockToColumn, deleteBlock,
     undo, redo, canUndo, canRedo,
     theme,
     navigateToHome,
+    selectedSealId, setSelectedSealId,
+    addFloatingSeal, deleteFloatingSeal,
   } = useNewspaper();
 
   const [drawerOpen, setDrawerOpen] = useState<"tabs" | "block" | null>(null);
+  const [clipartCategory, setClipartCategory] = useState<string>("all");
+
+  const availableClipart = useMemo(() => {
+    return ALL_CLIPART.filter(item =>
+      theme === "republican"
+        ? item.themeGroup === "republican"
+        : item.themeGroup !== "republican"
+    );
+  }, [theme]);
+
+  const categories = useMemo(() => {
+    const cats = Array.from(new Set(availableClipart.map(c => c.category)));
+    return ["all", ...cats];
+  }, [availableClipart]);
+
+  const activeClipartCategory = categories.includes(clipartCategory) ? clipartCategory : "all";
+
+  const filteredClipart = useMemo(() => {
+    if (activeClipartCategory === "all") return availableClipart;
+    return availableClipart.filter(c => c.category === activeClipartCategory);
+  }, [availableClipart, activeClipartCategory]);
 
   const selectedBlock = findSelectedBlock();
 
@@ -46,103 +62,6 @@ export default function MobileNav() {
   }, [selectedBlockId]);
 
   const handlePrintPDF = () => window.print();
-
-  const handleExportPNG = async () => {
-    const element = document.getElementById("printable-newspaper-content");
-    if (!element) return;
-    setIsExporting(true);
-    try {
-      const width = element.offsetWidth;
-      const height = element.offsetHeight;
-
-      // Clone node to strip editing controls and handles cleanly
-      const clone = element.cloneNode(true) as HTMLElement;
-      clone.querySelectorAll(".no-print").forEach((el) => el.remove());
-      // Strip active selection rings and outlines
-      clone.querySelectorAll("*").forEach((el) => {
-        el.classList.remove(
-          "ring-1",
-          "ring-2",
-          "ring-4",
-          "ring-[#8b4513]/80",
-          "ring-[#8b4513]",
-          "ring-[#e0a96d]",
-          "ring-offset-2",
-          "ring-offset-transparent",
-          "bg-[#2b221a]/4",
-          "bg-[#2b221a]/5",
-          "shadow-md",
-          "cursor-pointer",
-          "cursor-text",
-          "cursor-grab",
-          "cursor-grabbing"
-        );
-      });
-
-      const serializedHtml = new XMLSerializer().serializeToString(clone);
-      const fontStyles = `
-        @import url('https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&family=Noto+Serif+SC:wght@300;400;700&family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&family=LXGW+WenKai&family=Grenze+Gotisch:wght@400;700&family=Cinzel:wght@400;700&display=swap');
-        .no-print { display: none !important; }
-        .font-serif { font-family: 'Noto Serif SC', 'SimSun', 'Songti SC', serif !important; }
-        .font-sans { font-family: 'Inter', 'Microsoft YaHei', 'SimHei', sans-serif !important; }
-        .font-kai { font-family: 'LXGW WenKai', 'KaiTi', 'STKaiti', serif !important; }
-        .font-xiaowei { font-family: 'ZCOOL XiaoWei', serif !important; }
-        .font-mashan { font-family: 'Ma Shan Zheng', cursive !important; }
-        .font-zhimang { font-family: 'Zhi Mang Xing', cursive !important; }
-        .font-gothic { font-family: 'Grenze Gotisch', serif !important; }
-        .font-cinzel { font-family: 'Cinzel', serif !important; }
-        .font-fangsong { font-family: 'FangSong', 'STFangsong', serif !important; }
-        .font-lishu { font-family: 'LiSu', 'STLiti', serif !important; }
-      `;
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-          <foreignObject width="100%" height="100%">
-            <div xmlns="http://www.w3.org/1999/xhtml">
-              <style>${fontStyles}</style>
-              ${serializedHtml}
-            </div>
-          </foreignObject>
-        </svg>
-      `;
-      const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-      const blobUrl = window.URL.createObjectURL(blob);
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const canvas = document.createElement("canvas");
-          canvas.width = width * 2;
-          canvas.height = height * 2;
-          const ctx = canvas.getContext("2d");
-          if (ctx) {
-            const defaultBg = theme === "republican"
-              ? (paperTone === "aged" ? "#eae6db" : paperTone === "antique" ? "#e0dacb" : paperTone === "bright" ? "#faf9f5" : "#f4f3ef")
-              : (paperTone === "aged" ? "#e8d7b7" : paperTone === "antique" ? "#dcc49c" : paperTone === "bright" ? "#fbf5e6" : "#f1e4cb");
-            ctx.fillStyle = defaultBg;
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, 0, 0, width * 2, height * 2);
-            const a = document.createElement("a");
-            a.href = canvas.toDataURL("image/png");
-            a.download = `${newspaperData.header.title || "newspaper"}.png`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-          }
-        } finally {
-          window.URL.revokeObjectURL(blobUrl);
-          setIsExporting(false);
-        }
-      };
-      img.onerror = () => {
-        window.URL.revokeObjectURL(blobUrl);
-        setIsExporting(false);
-        alert("由于预览沙箱的安全限制或跨域资源，部分内容在导出为PNG时遇到阻碍。\n\n强烈推荐点击左下角【打印 / 导出高分辨率PDF】按钮，可无损保存为矢量文件！");
-      };
-      img.src = blobUrl;
-    } catch {
-      setIsExporting(false);
-      alert("导出失败，请使用打印PDF功能。");
-    }
-  };
 
   const targetColOptions = newspaperData.rows.flatMap((row, ri) =>
     row.columns.map((col, ci) => ({
@@ -166,9 +85,15 @@ export default function MobileNav() {
     : "沉痛讣告" : "";
 
   const navTabs = [
-    { id: "blocks", icon: <Boxes className="w-4 h-4" />, label: "素材库" },
-    { id: "inspector", icon: <SlidersHorizontal className="w-4 h-4" />, label: "排版与全局" },
+    { id: "blocks", icon: <Boxes className="w-4 h-4" />, label: "元件" },
+    { id: "seals", icon: <Stamp className="w-4 h-4" />, label: "印章" },
+    { id: "layout", icon: <SlidersHorizontal className="w-4 h-4" />, label: "版面" },
   ] as const;
+
+  const mobileActiveTab =
+    activeTab === "blocks" || activeTab === "seals" || activeTab === "layout"
+      ? activeTab
+      : "layout";
 
   return (
     <>
@@ -509,12 +434,29 @@ export default function MobileNav() {
 
                 {/* Clipart Selector if isClipart */}
                 {(selectedBlock as ImageBlock).isClipart && (
-                  <div>
-                    <label className="text-xs font-bold text-[#8b4513] block mb-1">选择印记图样</label>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-[#8b4513] block">选择印记图样</label>
+                    <div className="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar">
+                      {categories.map(cat => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setClipartCategory(cat)}
+                          className={`px-2 py-0.5 rounded-full text-[10px] whitespace-nowrap border ${
+                            activeClipartCategory === cat
+                              ? "bg-[#8b4513] text-[#f5deb3] border-[#8b4513] font-bold"
+                              : "bg-[#dcd0b8]/60 text-[#5a2d0c] border-[#8b4513]/30"
+                          }`}
+                        >
+                          {cat === "all" ? "全部" : cat}
+                        </button>
+                      ))}
+                    </div>
                     <div className="grid grid-cols-4 gap-1.5 bg-[#dcd0b8] p-1.5 rounded border border-[#8b4513]/40 max-h-52 overflow-y-auto">
-                      {ALL_CLIPART.filter(item => theme === "republican" ? item.themeGroup === "republican" : item.themeGroup !== "republican").map(item => (
+                      {filteredClipart.map(item => (
                         <button
                           key={item.id}
+                          title={item.name}
                           onClick={() => updateBlock(selectedBlock.id, b => ({ ...b, clipartId: item.id, isClipart: true } as ImageBlock))}
                           className={`aspect-square p-1 border rounded flex items-center justify-center transition bg-[#e8dcc4]/50 ${
                             (selectedBlock as ImageBlock).clipartId === item.id 
@@ -625,8 +567,44 @@ export default function MobileNav() {
               </div>
             )}
 
+            {/* BOUNTY EDIT in Drawer */}
+            {selectedBlock.type === "bounty" && (
+              <div className="space-y-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[#8b4513] block">特征头像</label>
+                  <select
+                    value={(selectedBlock as BountyBlock).clipartId || (theme === "republican" ? "vintage-camera" : "skull")}
+                    onChange={(e) => updateBlock(selectedBlock.id, b => ({ ...b, avatarType: "clipart", clipartId: e.target.value } as BountyBlock))}
+                    className="w-full bg-[#dcd0b8] border border-[#8b4513] rounded px-2 py-1.5 text-xs text-[#2c241e]"
+                  >
+                    {categories.filter(c => c !== "all").map(cat => (
+                      <optgroup key={cat} label={`── ${cat} ──`}>
+                        {availableClipart.filter(c => c.category === cat).map(c => (
+                          <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <div className="flex justify-between text-xs font-bold text-[#8b4513]">
+                    <span>画像大小</span>
+                    <span>{(selectedBlock as BountyBlock).avatarSize || 72} px</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="48" max="180" step="6"
+                    value={(selectedBlock as BountyBlock).avatarSize || 72}
+                    onChange={(e) => updateBlock(selectedBlock.id, b => ({ ...b, avatarSize: parseInt(e.target.value) } as BountyBlock))}
+                    className="w-full accent-[#8b4513]"
+                  />
+                </div>
+                <p className="text-[11px] text-[#4a3728]/80">💡 悬赏文字与自定义画像可直接点击右侧通缉令修改或上传。</p>
+              </div>
+            )}
+
             {/* RICH WYSIWYG BLOCKS in Drawer */}
-            {["bounty", "briefs", "table", "seal", "letter", "obituary"].includes(selectedBlock.type) && (
+            {["briefs", "table", "seal", "letter", "obituary"].includes(selectedBlock.type) && (
               <div className="space-y-2 p-3 bg-[#dcd0b8]/60 border border-[#8b4513]/30 rounded text-xs text-[#2c241e] font-serif leading-relaxed">
                 <p className="font-bold text-[#8b4513]">✨ 所见即所得编辑</p>
                 <p className="text-[11px] text-[#4a3728]">
@@ -665,7 +643,7 @@ export default function MobileNav() {
           <div className="flex border-b border-[#8b4513]/30">
             {navTabs.map(tab => (
               <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 py-2 text-[11px] font-bold flex flex-col items-center gap-0.5 transition-colors cursor-pointer ${activeTab === tab.id ? "bg-[#8b4513] text-[#f5deb3]" : "text-[#8b4513]"}`}
+                className={`flex-1 py-2 text-[11px] font-bold flex flex-col items-center gap-0.5 transition-colors cursor-pointer ${mobileActiveTab === tab.id ? "bg-[#8b4513] text-[#f5deb3]" : "text-[#8b4513]"}`}
               >
                 {tab.icon}
                 {tab.label}
@@ -675,9 +653,44 @@ export default function MobileNav() {
 
           {/* Drawer Content */}
           <div className="overflow-y-auto p-3 space-y-4 flex-1 text-sm scrollbar-thin">
-            {activeTab === "blocks" ? (
+            {mobileActiveTab === "blocks" ? (
               <div className="space-y-3 font-serif">
                 <BlockPalette theme={theme} />
+              </div>
+            ) : mobileActiveTab === "seals" ? (
+              <div className="space-y-3 font-serif">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#8b4513]">顶层自由印章图层</span>
+                  <button
+                    type="button"
+                    onClick={() => addFloatingSeal()}
+                    className="px-2.5 py-1 bg-[#8b4513] text-[#f5deb3] text-xs font-bold rounded"
+                  >
+                    + 盖新印章
+                  </button>
+                </div>
+                {(newspaperData.floatingSeals || []).length === 0 ? (
+                  <p className="text-xs text-[#4a3728]/70 py-4 text-center border border-dashed border-[#8b4513]/40 rounded">
+                    暂无自由印章，点击上方按钮添加
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {(newspaperData.floatingSeals || []).map((seal, idx) => (
+                      <div key={seal.id} className={`p-2 rounded border flex items-center justify-between ${selectedSealId === seal.id ? "bg-[#8b4513]/15 border-[#8b4513]" : "bg-[#dcd0b8]/60 border-[#8b4513]/30"}`}>
+                        <button
+                          type="button"
+                          onClick={() => { setSelectedSealId(seal.id); setSelectedBlockId(null); setDrawerOpen(null); }}
+                          className="flex-1 text-left text-xs font-bold text-[#2c241e]"
+                        >
+                          #{idx + 1} {seal.text || "未命名印章"}
+                        </button>
+                        <button type="button" onClick={() => deleteFloatingSeal(seal.id)} className="p-1 text-red-800">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-4 font-serif">

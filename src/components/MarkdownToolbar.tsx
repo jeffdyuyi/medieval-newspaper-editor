@@ -16,10 +16,7 @@ import {
   ListOrdered,
   Heading,
   Undo2,
-  Redo2,
-  Sparkles,
-  Bookmark,
-  Minus
+  Redo2
 } from "lucide-react";
 
 interface MarkdownToolbarProps {
@@ -35,7 +32,7 @@ interface MarkdownToolbarProps {
 
 export default function MarkdownToolbar({
   textareaRef,
-  value,
+  value: _value,
   onChange,
   onUndo,
   onRedo,

@@ -29,7 +29,6 @@ export default function App() {
     setNewspaperData,
     addBlockToColumn,
     addFloatingSeal,
-    theme,
     currentView,
     openEditor,
     activeAddBlockColId,

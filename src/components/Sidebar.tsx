@@ -1,10 +1,10 @@
 import React, { useState, useRef, useMemo } from 'react';
 import { 
   RefreshCw, HelpCircle, Scissors, Type as FontIcon, 
-  Settings, FileText, Image as ImageIcon, 
+  FileText, Image as ImageIcon, Settings, Stamp,
   Trash2, Printer, Download, Undo2, Redo2, BookOpen, Save,
   Coins as CoinsIcon, Sparkles, Boxes, SlidersHorizontal,
-  Camera, CircleDot, RotateCw, ZoomIn, ZoomOut, Sun, Moon
+  Camera, Sun, Moon
 } from "lucide-react";
 import logoUrl from "../assets/logo";
 import { useNewspaper } from "../context/NewspaperContext";
@@ -22,20 +22,17 @@ export default function Sidebar() {
     newspaperData,
     activeTab, setActiveTab,
     selectedBlockId, setSelectedBlockId,
-    selectedRowId, setSelectedRowId,
-    selectedColumnId, setSelectedColumnId,
     globalHeadingScale, setGlobalHeadingScale,
     globalBodyScale, setGlobalBodyScale,
     columnGap, setColumnGap,
     enableParchmentTexture, setEnableParchmentTexture,
     enableCoffeeStains, setEnableCoffeeStains,
     paperTone, setPaperTone,
-    setShowPrintHelp,
-    showAboutModal, setShowAboutModal,
+    setShowAboutModal,
     sidebarWidth, setSidebarWidth,
     isExporting, setIsExporting,
     findSelectedBlock, updateBlock, updateHeader,
-    addBlockToColumn, deleteBlock, moveBlock, handleResetData,
+    deleteBlock, handleResetData,
     undo, redo, canUndo, canRedo, setShowSaveManager,
     theme, triggerImageUpload,
     geminiApiKey, setGeminiApiKey,
@@ -60,10 +57,12 @@ export default function Sidebar() {
     return ["all", ...cats];
   }, [availableClipart]);
 
+  const activeClipartCategory = categories.includes(clipartCategory) ? clipartCategory : "all";
+
   const filteredClipart = useMemo(() => {
-    if (clipartCategory === "all") return availableClipart;
-    return availableClipart.filter(c => c.category === clipartCategory);
-  }, [availableClipart, clipartCategory]);
+    if (activeClipartCategory === "all") return availableClipart;
+    return availableClipart.filter(c => c.category === activeClipartCategory);
+  }, [availableClipart, activeClipartCategory]);
 
   const bountySidebarInputRef = useRef<HTMLInputElement>(null);
 
@@ -280,7 +279,7 @@ export default function Sidebar() {
     <>
       <aside 
         className="hidden md:flex editor-sidebar-fantasy bg-[#10141b] text-[#edf0f5] border-b-2 md:border-b-0 md:border-r-2 border-[var(--color-line)] flex-col shrink-0 no-print shadow-2xl z-20 relative select-none"
-        style={{ width: `${sidebarWidth}px`, minWidth: "280px", maxWidth: "680px" }}
+        style={{ width: `${sidebarWidth}px`, minWidth: "320px", maxWidth: "680px" }}
       >
         {/* Drag handle to resize sidebar */}
         <div
@@ -371,62 +370,77 @@ export default function Sidebar() {
           </div>
         </div>
 
-        {/* Tab Selection Row (Plan A: Two Core Modes) */}
-        <div className="grid grid-cols-2 text-center bg-[var(--color-paper-shade)] border-b border-[var(--color-line)] text-xs shrink-0">
-          <button 
-            type="button"
-            onClick={() => setActiveTab("blocks")}
-            className={`py-2 flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-xs ${
-              activeTab === "blocks" 
-                ? "bg-[var(--color-paper)] text-[var(--color-gold)] font-bold border-b-2 border-[var(--color-gold)]" 
-                : "text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]/50"
-            }`}
+        {/* Vertical Tab Rail + Content Area */}
+        <div className="flex-1 flex min-h-0 overflow-hidden">
+          {/* Left Vertical Tab Rail */}
+          <nav
+            aria-label="编辑器功能分类"
+            className="w-14 shrink-0 bg-[var(--color-paper-shade)] border-r border-[var(--color-line)] flex flex-col items-center py-2 gap-1.5 overflow-y-auto no-scrollbar"
           >
-            <Boxes className="w-3.5 h-3.5" />
-            <span className="font-bold tracking-wider">📦 版式素材库</span>
-          </button>
-          <button 
-            type="button"
-            onClick={() => setActiveTab("inspector")}
-            className={`py-2 flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-xs ${
-              activeTab !== "blocks" 
-                ? "bg-[var(--color-paper)] text-[var(--color-gold)] font-bold border-b-2 border-[var(--color-gold)]" 
-                : "text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]/50"
-            }`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span className="font-bold tracking-wider">
-              {selectedBlock ? "🎨 区块排版" : selectedSeal ? "🔏 印章设置" : "🗞️ 整版属性"}
-            </span>
-          </button>
-        </div>
+            {[
+              { id: "blocks" as const,    label: "元件", title: "版式素材元件库",       icon: <Boxes className="w-4 h-4" /> },
+              { id: "inspector" as const, label: "排版", title: "当前选中区块/印章排版", icon: <SlidersHorizontal className="w-4 h-4" />, badge: Boolean(selectedBlock || selectedSeal) },
+              { id: "header" as const,    label: "报头", title: "报头装帧与大名字体",   icon: <FileText className="w-4 h-4" /> },
+              { id: "layout" as const,    label: "版面", title: "纸张做旧与全局缩放",   icon: <BookOpen className="w-4 h-4" /> },
+              { id: "seals" as const,     label: "印章", title: "顶层自由印章图层管理", icon: <Stamp className="w-4 h-4" />, count: (newspaperData.floatingSeals || []).length },
+              { id: "settings" as const,  label: "配置", title: "AI 撰稿配置与导出说明", icon: <Settings className="w-4 h-4" /> },
+            ].map(tab => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  title={tab.title}
+                  className={`relative w-11 py-2 rounded-sm flex flex-col items-center justify-center gap-1 transition-all cursor-pointer border ${
+                    isActive
+                      ? "bg-[var(--color-paper)] text-[var(--color-gold)] border-[var(--color-gold)] shadow-sm font-bold"
+                      : "bg-transparent text-[var(--color-muted)] border-transparent hover:text-[var(--color-ink)] hover:bg-[var(--color-paper)]/50"
+                  }`}
+                >
+                  {tab.icon}
+                  <span className="text-[10px] leading-none tracking-wider">{tab.label}</span>
+                  {tab.badge && (
+                    <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[var(--color-gold)] ring-1 ring-[var(--color-paper-shade)]" />
+                  )}
+                  {typeof tab.count === "number" && tab.count > 0 && (
+                    <span className="absolute top-0.5 right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-[#8b4513] text-[#f5deb3] text-[9px] leading-[14px] text-center font-mono">
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
 
-        {/* Tab Contents Scroll */}
-        <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5 bg-[var(--color-paper)] text-xs pixel-scroll">
+          {/* Tab Contents Scroll */}
+          <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5 bg-[var(--color-paper)] text-xs pixel-scroll">
           
-          {/* MODE 1: COMPONENT & BLOCK PALETTE */}
+          {/* TAB 1: COMPONENT & BLOCK PALETTE */}
           {activeTab === "blocks" && (
             <div className="space-y-3 animate-fadeIn">
               {/* Modern WYSIWYG Drag Palette with Quick Add */}
               <BlockPalette theme={theme} />
 
-              {selectedBlock && (
+              {(selectedBlock || selectedSeal) && (
                 <div className="p-2.5 bg-[#8b4513]/10 border border-[#8b4513]/30 rounded text-xs text-[#8b4513] flex items-center justify-between no-print mt-2">
-                  <span className="truncate">当前画布已选中区块</span>
+                  <span className="truncate">
+                    {selectedSeal ? "当前已选中自由印章" : "当前画布已选中区块"}
+                  </span>
                   <button 
                     type="button"
                     onClick={() => setActiveTab("inspector")} 
                     className="font-bold underline hover:text-[#2c241e] cursor-pointer shrink-0 ml-2"
                   >
-                    配置该区块详细排版 →
+                    调整样式排版 →
                   </button>
                 </div>
               )}
             </div>
           )}
 
-          {/* MODE 2: CONTEXT-AWARE INSPECTOR */}
-          {activeTab !== "blocks" && (
+          {/* TAB 2: CONTEXT-AWARE SELECTED INSPECTOR */}
+          {activeTab === "inspector" && (
             <div className="space-y-4 animate-fadeIn">
               {selectedBlock ? (
                 /* SUB-VIEW A: SELECTED BLOCK INSPECTOR */
@@ -463,9 +477,9 @@ export default function Sidebar() {
                         type="button"
                         onClick={() => setSelectedBlockId(null)}
                         className="text-[10px] text-[#8b4513]/70 hover:text-[#2c241e] underline cursor-pointer"
-                        title="取消选中，查看整版全局设置"
+                        title="取消选中当前区块"
                       >
-                        (切至整版全局)
+                        (取消选中)
                       </button>
                     </div>
 
@@ -870,7 +884,7 @@ export default function Sidebar() {
                                   type="button"
                                   onClick={() => setClipartCategory(cat)}
                                   className={`px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap transition border ${
-                                    clipartCategory === cat
+                                    activeClipartCategory === cat
                                       ? "bg-[#8b4513] text-[#f5deb3] border-[#8b4513] font-bold shadow-xs"
                                       : "bg-[#dcd0b8]/60 text-[#5a2d0c] border-[#8b4513]/30 hover:bg-[#dcd0b8]"
                                   }`}
@@ -1244,7 +1258,7 @@ export default function Sidebar() {
                           <div className="space-y-1">
                             <label className="text-xs font-bold text-[#8b4513]">选择特征头像</label>
                             <select
-                              value={(selectedBlock as BountyBlock).clipartId || (theme === "republican" ? "revolver" : "skull")}
+                              value={(selectedBlock as BountyBlock).clipartId || (theme === "republican" ? "vintage-camera" : "skull")}
                               onChange={(e) => updateBlock(selectedBlock.id, b => ({ ...b, clipartId: e.target.value } as BountyBlock))}
                               className="w-full bg-[#dcd0b8] border border-[#8b4513] rounded px-3 py-1.5 text-[#2c241e] text-xs focus:outline-none"
                             >
@@ -1449,17 +1463,17 @@ export default function Sidebar() {
                     <div className="pt-2 border-t border-[#8b4513]/20 flex items-center justify-between text-xs text-[#8b4513]">
                       <button 
                         type="button"
-                        onClick={() => setSelectedBlockId(null)}
+                        onClick={() => setActiveTab("layout")}
                         className="text-[11px] underline hover:text-[#2c241e] cursor-pointer"
                       >
-                        ← 返回整版全局属性
+                        前往版面全局设置 →
                       </button>
                       <button 
                         type="button"
                         onClick={() => setActiveTab("blocks")}
                         className="text-[11px] underline hover:text-[#2c241e] cursor-pointer"
                       >
-                        前往素材库添加更多区块 →
+                        返回元件库 →
                       </button>
                     </div>
                   </div>
@@ -1474,10 +1488,10 @@ export default function Sidebar() {
                         </span>
                         <button 
                           type="button"
-                          onClick={() => setSelectedSealId(null)}
+                          onClick={() => setActiveTab("seals")}
                           className="text-[10px] text-[#8b4513]/70 hover:text-[#2c241e] underline cursor-pointer"
                         >
-                          (切至全局)
+                          (印章列表)
                         </button>
                       </div>
                       <button 
@@ -1491,8 +1505,8 @@ export default function Sidebar() {
                     </div>
 
                     <div className="p-2.5 bg-[#dcd0b8]/60 border border-[#8b4513]/30 rounded text-xs leading-relaxed text-[#4a3728]">
-                      <p className="font-bold text-[#8b4513] mb-0.5">📌 自由拖拽就位：</p>
-                      <p>此印章位于报纸最上层图层。在右侧报纸上直接按住印章，可自由拖拽放置在任意位置（如压盖在标题、落款或通缉令上）。</p>
+                      <p className="font-bold text-[#8b4513] mb-0.5">💡 所见即所得提示：</p>
+                      <p>印章的主副文字可在右侧印章上直接点击修改；按住印章即可自由拖拽至报纸任意位置。</p>
                     </div>
 
                     {/* 印章形制 */}
@@ -1570,69 +1584,56 @@ export default function Sidebar() {
                         className="w-full accent-[#8b4513]"
                       />
                     </div>
-
-                    {/* 印文文字 */}
-                    <div className="space-y-2">
-                      <div>
-                        <label className="text-xs font-bold text-[#8b4513] block mb-1">主印文</label>
-                        <input
-                          type="text"
-                          value={selectedSeal.text}
-                          onChange={(e) => updateFloatingSeal(selectedSeal.id, s => ({ ...s, text: e.target.value }))}
-                          className="w-full bg-[#dcd0b8] border border-[#8b4513] rounded px-3 py-1.5 text-xs text-[#2c241e]"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs font-bold text-[#8b4513] block mb-1">副印文 / 年份批号</label>
-                        <input
-                          type="text"
-                          value={selectedSeal.subtext || ""}
-                          onChange={(e) => updateFloatingSeal(selectedSeal.id, s => ({ ...s, subtext: e.target.value }))}
-                          className="w-full bg-[#dcd0b8] border border-[#8b4513] rounded px-3 py-1.5 text-xs text-[#2c241e]"
-                        />
-                      </div>
-                    </div>
                   </div>
                 ) : (
-                  /* SUB-VIEW C: WHOLE-PAGE & GLOBAL INSPECTOR */
-                  <div className="space-y-5 animate-fadeIn">
-                    <div className="pb-2 border-b border-[#8b4513] flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-widest text-[#8b4513] flex items-center gap-1.5">
-                        <SlidersHorizontal className="w-3.5 h-3.5" />
-                        <span>整版排版与全局属性</span>
-                      </span>
+                  /* EMPTY SELECTION STATE */
+                  <div className="py-8 px-3 text-center space-y-4 font-serif">
+                    <div className="w-10 h-10 mx-auto rounded-full bg-[#8b4513]/15 border border-[#8b4513]/30 flex items-center justify-center text-[#8b4513]">
+                      <SlidersHorizontal className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold text-[#2c241e]">尚未选中画布区块或印章</p>
+                      <p className="text-[11px] text-[#4a3728]/75 leading-relaxed">
+                        点击右侧报纸中的任意文章、插图、通缉令或印章，即可在此调整其字体、框线、滤镜等专属样式；文字内容可直接在画布上点击编辑。
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 pt-2">
                       <button
                         type="button"
                         onClick={() => setActiveTab("blocks")}
-                        className="text-[10px] text-[#8b4513] font-bold underline hover:text-[#2c241e] cursor-pointer"
+                        className="py-1.5 px-2 bg-[#dcd0b8] hover:bg-[#d2c3a5] border border-[#8b4513]/50 rounded text-[11px] font-bold text-[#5a2d0c] cursor-pointer"
                       >
-                        + 打开素材库
+                        打开元件库
                       </button>
-                    </div>
-
-                    {/* Top-Level Seal Fast Button */}
-                    <div className="p-2 bg-[#dcd0b8]/60 border border-[#8b4513]/40 rounded-sm flex items-center justify-between">
-                      <div>
-                        <div className="font-bold text-xs text-[#2c241e] flex items-center gap-1">
-                          <span>🔏</span>
-                          <span>最上层自由印信图层</span>
-                        </div>
-                        <div className="text-[10px] text-[#8b4513]/70">可任意拖拽放置在报纸任何角落压盖</div>
-                      </div>
                       <button
                         type="button"
-                        onClick={() => addFloatingSeal()}
-                        className="px-2.5 py-1 bg-[#8b4513] hover:bg-[#73370d] text-[#f5deb3] font-bold text-xs rounded transition-colors cursor-pointer shadow-xs shrink-0"
+                        onClick={() => setActiveTab("layout")}
+                        className="py-1.5 px-2 bg-[#dcd0b8] hover:bg-[#d2c3a5] border border-[#8b4513]/50 rounded text-[11px] font-bold text-[#5a2d0c] cursor-pointer"
                       >
-                        + 盖新印章
+                        调整版面纸张
                       </button>
                     </div>
+                  </div>
+                )}
+            </div>
+          )}
 
-                    {/* Section 1: Header Ornaments & Typography */}
-                    <div className="space-y-3 font-serif">
-                      <div className="flex items-center gap-1.5 pb-1 border-b border-[#8b4513]/30">
-                        <span className="text-xs font-bold text-[#8b4513] uppercase tracking-wider">一、 报头装帧与大名字体</span>
-                      </div>
+          {/* TAB 3: HEADER STYLE & TYPOGRAPHY */}
+          {activeTab === "header" && (
+            <div className="space-y-4 animate-fadeIn">
+              <div className="pb-2 border-b border-[#8b4513] flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-widest text-[#8b4513] flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>报头装帧与大名字体</span>
+                </span>
+              </div>
+
+              <div className="p-2.5 bg-[#dcd0b8]/50 border border-[#8b4513]/30 rounded text-[11px] text-[#4a3728] leading-relaxed">
+                💡 报头大名、副标题、期号、日期、地点及价格均已在右侧报纸上支持<strong>所见即所得直接点击编辑</strong>，此处仅控制装帧样式与字体风格。
+              </div>
+
+              {/* Section 1: Header Ornaments & Typography */}
+              <div className="space-y-3 font-serif">
 
                       <div className="space-y-1">
                         <label className="text-xs font-bold text-[#8b4513]">报头设计样式</label>
@@ -1679,14 +1680,26 @@ export default function Sidebar() {
                         </div>
                       )}
                     </div>
+            </div>
+          )}
 
-                    {/* Section 2: Paper Tone & Texture */}
-                    <div className="space-y-3 font-serif">
-                      <div className="flex items-center gap-1.5 pb-1 border-b border-[#8b4513]/30">
-                        <span className="text-xs font-bold text-[#8b4513] uppercase tracking-wider">
-                          二、 {theme === "republican" ? "纸张油墨与做旧" : "羊皮纸做旧与古物仿真"}
-                        </span>
-                      </div>
+          {/* TAB 4: PAPER & GLOBAL SCALE LAYOUT */}
+          {activeTab === "layout" && (
+            <div className="space-y-5 animate-fadeIn">
+              <div className="pb-2 border-b border-[#8b4513] flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-widest text-[#8b4513] flex items-center gap-1.5">
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>纸张做旧与全局版面</span>
+                </span>
+              </div>
+
+              {/* Section 2: Paper Tone & Texture */}
+              <div className="space-y-3 font-serif">
+                <div className="flex items-center gap-1.5 pb-1 border-b border-[#8b4513]/30">
+                  <span className="text-xs font-bold text-[#8b4513] uppercase tracking-wider">
+                    {theme === "republican" ? "纸张油墨与做旧" : "羊皮纸做旧与古物仿真"}
+                  </span>
+                </div>
 
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-[#4a3728] block">纸张色调微调 (泛黄做旧度)</label>
@@ -1739,7 +1752,7 @@ export default function Sidebar() {
                     {/* Section 3: Typography Scale & Spacing */}
                     <div className="space-y-3 font-serif">
                       <div className="flex items-center gap-1.5 pb-1 border-b border-[#8b4513]/30">
-                        <span className="text-xs font-bold text-[#8b4513] uppercase tracking-wider">三、 全局文字大小与栏距</span>
+                        <span className="text-xs font-bold text-[#8b4513] uppercase tracking-wider">全局文字大小与栏距</span>
                       </div>
 
                       <div className="space-y-1">
@@ -1790,42 +1803,174 @@ export default function Sidebar() {
                         />
                       </div>
                     </div>
-
-                    {/* Section 4: AI Configuration */}
-                    <div className="space-y-2 font-serif">
-                      <div className="flex items-center justify-between pb-1 border-b border-[#8b4513]/30">
-                        <span className="text-xs font-bold text-[#8b4513] uppercase tracking-wider">四、 AI 智能撰稿配置</span>
-                        <span className="text-[10px] text-[#8b4513]/70 font-normal">纯前端/本地离线</span>
-                      </div>
-
-                      <div className="space-y-2 p-2.5 bg-[#dcd0b8]/50 border border-[#8b4513]/30 rounded">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-bold text-[#4a3728]">Gemini API Key (可选)</label>
-                          <button
-                            type="button"
-                            onClick={() => setShowApiKeyInput(!showApiKeyInput)}
-                            className="text-[10px] text-[#8b4513] hover:underline cursor-pointer"
-                          >
-                            {showApiKeyInput ? "隐藏" : "显示明文"}
-                          </button>
-                        </div>
-                        <input
-                          type={showApiKeyInput ? "text" : "password"}
-                          value={geminiApiKey}
-                          onChange={(e) => setGeminiApiKey(e.target.value)}
-                          placeholder="在此输入您的 API Key（以 AIzaSy 开头）"
-                          className="w-full bg-[#e8dcc4] border border-[#8b4513] rounded px-2.5 py-1 text-xs text-[#2c241e] font-mono focus:outline-none focus:ring-1 focus:ring-[#8b4513]"
-                        />
-                        <p className="text-[10px] text-[#4a3728]/70 leading-relaxed">
-                          <strong>💡 纯前端运行说明</strong>：此密钥仅保存在您本地浏览器的 localStorage 中，不经过任何第三方服务器。未配置或断网时，系统将<strong>自动无缝切换至内置古典离线撰稿语料库</strong>。
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
             </div>
           )}
 
+          {/* TAB 5: FLOATING SEALS LAYER MANAGER */}
+          {activeTab === "seals" && (
+            <div className="space-y-4 animate-fadeIn font-serif">
+              <div className="pb-2 border-b border-[#8b4513] flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-widest text-[#8b4513] flex items-center gap-1.5">
+                  <Stamp className="w-3.5 h-3.5" />
+                  <span>顶层自由印章图层</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    addFloatingSeal();
+                    setActiveTab("inspector");
+                  }}
+                  className="px-2.5 py-1 bg-[#8b4513] hover:bg-[#73370d] text-[#f5deb3] font-bold text-[11px] rounded transition-colors cursor-pointer shadow-xs shrink-0"
+                >
+                  + 盖新印章
+                </button>
+              </div>
+
+              <div className="p-2.5 bg-[#dcd0b8]/50 border border-[#8b4513]/30 rounded text-[11px] text-[#4a3728] leading-relaxed">
+                顶层印章独立于报栏之外，可自由拖拽压盖在报纸任意位置。在此集中管理所有已盖印章，点击条目即可定位并调节形制、印色与角度。
+              </div>
+
+              {(newspaperData.floatingSeals || []).length === 0 ? (
+                <div className="py-8 text-center border border-dashed border-[#8b4513]/40 rounded space-y-2">
+                  <p className="text-xs text-[#4a3728]/70">当前版面尚未盖印任何自由印章</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      addFloatingSeal();
+                      setActiveTab("inspector");
+                    }}
+                    className="px-3 py-1 bg-[#8b4513]/15 hover:bg-[#8b4513]/25 border border-[#8b4513]/40 rounded text-xs font-bold text-[#8b4513] cursor-pointer"
+                  >
+                    立即盖一枚印章
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {(newspaperData.floatingSeals || []).map((seal, idx) => {
+                    const isSelected = selectedSealId === seal.id;
+                    const shapeLabel =
+                      seal.shape === "wax" ? "火漆蜡印" :
+                      seal.shape === "oval" ? "椭圆官印" :
+                      seal.shape === "circle" ? "圆形印信" : "朱砂方印";
+                    return (
+                      <div
+                        key={seal.id}
+                        className={`p-2 rounded border transition flex items-center justify-between gap-2 ${
+                          isSelected
+                            ? "bg-[#8b4513]/15 border-[#8b4513] ring-1 ring-[#8b4513]/40"
+                            : "bg-[#dcd0b8]/50 border-[#8b4513]/30 hover:bg-[#dcd0b8]"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedSealId(seal.id);
+                            setSelectedBlockId(null);
+                            setActiveTab("inspector");
+                          }}
+                          className="flex-1 text-left min-w-0 cursor-pointer"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-mono px-1 rounded bg-[#8b4513]/20 text-[#5a2d0c]">
+                              #{idx + 1}
+                            </span>
+                            <span className="text-xs font-bold text-[#2c241e] truncate">
+                              {seal.text || "未命名印章"}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-[#4a3728]/70 mt-0.5 flex items-center gap-2">
+                            <span>{shapeLabel}</span>
+                            <span>·</span>
+                            <span className="font-mono">X {Math.round(seal.x)}% / Y {Math.round(seal.y)}%</span>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteFloatingSeal(seal.id)}
+                          title="撕除此印章"
+                          className="p-1.5 text-red-800/80 hover:text-red-900 hover:bg-red-900/10 rounded cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 6: AI & EXPORT SETTINGS */}
+          {activeTab === "settings" && (
+            <div className="space-y-5 animate-fadeIn">
+              <div className="pb-2 border-b border-[#8b4513] flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-widest text-[#8b4513] flex items-center gap-1.5">
+                  <Settings className="w-3.5 h-3.5" />
+                  <span>AI 配置与导出说明</span>
+                </span>
+              </div>
+
+              {/* Section: AI Configuration */}
+              <div className="space-y-2 font-serif">
+                <div className="flex items-center justify-between pb-1 border-b border-[#8b4513]/30">
+                  <span className="text-xs font-bold text-[#8b4513] uppercase tracking-wider">AI 智能撰稿配置</span>
+                  <span className="text-[10px] text-[#8b4513]/70 font-normal">纯前端/本地离线</span>
+                </div>
+
+                <div className="space-y-2 p-2.5 bg-[#dcd0b8]/50 border border-[#8b4513]/30 rounded">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-[#4a3728]">Gemini API Key (可选)</label>
+                    <button
+                      type="button"
+                      onClick={() => setShowApiKeyInput(!showApiKeyInput)}
+                      className="text-[10px] text-[#8b4513] hover:underline cursor-pointer"
+                    >
+                      {showApiKeyInput ? "隐藏" : "显示明文"}
+                    </button>
+                  </div>
+                  <input
+                    type={showApiKeyInput ? "text" : "password"}
+                    value={geminiApiKey}
+                    onChange={(e) => setGeminiApiKey(e.target.value)}
+                    placeholder="在此输入您的 API Key（以 AIzaSy 开头）"
+                    className="w-full bg-[#e8dcc4] border border-[#8b4513] rounded px-2.5 py-1 text-xs text-[#2c241e] font-mono focus:outline-none focus:ring-1 focus:ring-[#8b4513]"
+                  />
+                  <p className="text-[10px] text-[#4a3728]/70 leading-relaxed">
+                    <strong>💡 纯前端运行说明</strong>：此密钥仅保存在您本地浏览器的 localStorage 中，不经过任何第三方服务器。未配置或断网时，系统将<strong>自动无缝切换至内置古典离线撰稿语料库</strong>。
+                  </p>
+                </div>
+              </div>
+
+              {/* Section: Export Guidance */}
+              <div className="space-y-2 font-serif">
+                <div className="pb-1 border-b border-[#8b4513]/30">
+                  <span className="text-xs font-bold text-[#8b4513] uppercase tracking-wider">导出方式说明</span>
+                </div>
+                <div className="p-2.5 bg-[#dcd0b8]/50 border border-[#8b4513]/30 rounded space-y-1.5 text-[11px] text-[#4a3728] leading-relaxed">
+                  <p>
+                    <strong className="text-[#8b4513]">1. 打印 / 导出 PDF（主推荐）</strong>：调用系统原生矢量打印（在打印对话框选择“另存为 PDF”并开启“背景图形”），可 100% 无损保留字体、矢量印章与外链图片。
+                  </p>
+                  <p>
+                    <strong className="text-[#8b4513]">2. PNG 快捷截图</strong>：适合纯本地上传图片与内置矢量图元；若版面包含外部图床 URL，受浏览器跨域安全限制可能导致截图失败，此时请使用 PDF 导出。
+                  </p>
+                </div>
+              </div>
+
+              {/* Section: Reset */}
+              <div className="pt-2 border-t border-[#8b4513]/20">
+                <button
+                  type="button"
+                  onClick={handleResetData}
+                  className="w-full py-2 bg-red-900/10 hover:bg-red-900/20 border border-red-800/40 text-red-900 rounded text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>重置当前主题为默认样板</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          </div>
         </div>
 
         {/* BOTTOM ACTION BAR: EXPORT PANEL */}
@@ -1833,16 +1978,18 @@ export default function Sidebar() {
           <button 
             type="button"
             onClick={handlePrintPDF}
+            title="主推荐：浏览器打印弹窗中选择“另存为 PDF”并勾选“背景图形”，可无损导出矢量印刷级文件"
             className="pixel-btn pixel-btn-selected w-full py-2 font-bold tracking-wider text-xs"
           >
             <Printer className="w-4 h-4" />
-            <span>打印 / 导出高分辨率PDF (印刷级)</span>
+            <span>打印 / 导出矢量 PDF (主推荐)</span>
           </button>
           
           <button 
             type="button"
             onClick={handleExportPNG}
             disabled={isExporting}
+            title="快捷导出 2x 高清 PNG（若含外部图床链接可能受跨域限制，建议使用上方 PDF）"
             className="pixel-btn w-full py-1.5 text-[11px] font-bold"
           >
             {isExporting ? (
@@ -1850,7 +1997,7 @@ export default function Sidebar() {
             ) : (
               <Download className="w-3 h-3" />
             )}
-            <span>{isExporting ? "正在编译高清像素..." : "导出 2 倍印刷规格高清图片"}</span>
+            <span>{isExporting ? "正在编译高清像素..." : "导出 PNG 截图 (快捷/无外链)"}</span>
           </button>
         </div>
 

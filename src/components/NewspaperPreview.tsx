@@ -867,7 +867,7 @@ export default function NewspaperPreview() {
                                     {/* BLOCK RENDERING: BOUNTY / WANTED */}
                                     {block.type === "bounty" && (() => {
                                       const b = block as BountyBlock;
-                                      const avatarClipart = ALL_CLIPART.find(c => c.id === (b.clipartId || "skull"));
+                                      const avatarClipart = ALL_CLIPART.find(c => c.id === (b.clipartId || (theme === "republican" ? "vintage-camera" : "skull")));
                                       const avatarSize = b.avatarSize || 72;
                                       const avatarFilter = b.avatarFilter || "woodblock";
                                       const filterClass = 

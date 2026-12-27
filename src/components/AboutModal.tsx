@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { 
-  ExternalLink, Copy, Check, Heart, Globe, 
+  Copy, Check, Heart, 
   Users, Phone, Sparkles, Printer, MessageSquare
 } from "lucide-react";
 import logoUrl from "../assets/logo";

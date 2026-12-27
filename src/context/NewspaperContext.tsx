@@ -77,7 +77,7 @@ export function sanitizeNewspaperData(data: NewspaperData): NewspaperData {
   };
 }
 
-export type SidebarTab = "blocks" | "inspector" | "header" | "layout" | "settings";
+export type SidebarTab = "blocks" | "inspector" | "header" | "layout" | "seals" | "settings";
 
 interface NewspaperContextType {
   newspaperData: NewspaperData;
